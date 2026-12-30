@@ -1,0 +1,9 @@
+project_id = "events-by-ecell"
+
+[auth]
+site_url = "https://events-by-ecell.vercel.app"
+additional_redirect_urls = ["https://events-by-ecell.vercel.app/auth/callback"]
+
+[auth.email]
+enable_confirmations = true
+

@@ -1,0 +1,11 @@
+.env*
+.git
+.next
+node_modules
+*.tsbuildinfo
+
+supabase/.temp/
+
+share/
+
+private/

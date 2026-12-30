@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { scryptSync } from "node:crypto";
+import { choose, validate, tracks } from "../app/singularity-hack/rules";
+import { openTeam, saveTeam } from "../app/singularity-hack/actions";
+import { demo, hostedDemo, query } from "../app/db";
+const entry = {
+  members: ["Asha", "Sid"],
+  phone: "9876543210",
+  email: "test@example.com",
+  track: tracks[0],
+};
+test("Roster limits include the leader and ignore case and extra spaces for duplicates", () => {
+  for (const cap of [2, 3, 4])
+    for (let n = 1; n <= 5; n++) {
+      const members = ["Ali", "Bob", "Chris", "Dev", "Eve"].slice(0, n);
+      assert.equal(!!validate({ ...entry, members }, cap), n >= 2 && n <= cap);
+    }
+  assert.equal(
+    validate({ ...entry, members: ["Asha", " asha "] }, 2),
+    undefined,
+  );
+  assert.deepEqual(choose(entry.members, 1, "Asha"), ["Sid", "Asha"]);
+  assert.deepEqual(choose(entry.members, 1, "Bob"), ["Asha", "Bob"]);
+});
+test(
+  "Team credentials, original ceiling, version control and repeat swaps",
+  { skip: !demo || hostedDemo },
+  async () => {
+    const code = "4827";
+    const name = "Test roster";
+    await query(
+      "insert into singularity_teams(name,original,code_hash) values ($1,$2,$3)",
+      [
+        name,
+        JSON.stringify(entry.members),
+        scryptSync(code, name, 32).toString("hex"),
+      ],
+    );
+    assert.equal(await openTeam(name, "0".repeat(20)), null);
+    assert.ok(
+      await saveTeam(name, code, 0, {
+        ...entry,
+        members: [...entry.members, "Eve"],
+      }),
+    );
+    assert.equal(await saveTeam(name, code, 0, entry), "");
+    assert.ok(await saveTeam(name, code, 0, entry));
+    assert.equal(
+      await saveTeam(name, code, 1, { ...entry, members: ["Sid", "Eve"] }),
+      "",
+    );
+    const saved = await openTeam(name, code);
+    for (const wrong of [
+      "abc1",
+      "482",
+      "48270",
+      "0000",
+      "1111",
+      "2222",
+      "3333",
+      "4444",
+    ])
+      assert.equal(await openTeam(name, wrong), null);
+    assert.equal(await openTeam(name, code), null);
+    await query(
+      "update singularity_teams set retry_after=now()-interval '1 minute' where name=$1",
+      [name],
+    );
+    assert.ok(await openTeam(name, code));
+    assert.deepEqual(saved?.original, entry.members);
+    assert.deepEqual(saved?.response?.members, ["Sid", "Eve"]);
+  },
+);
