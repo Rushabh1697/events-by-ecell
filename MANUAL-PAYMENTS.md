@@ -1,8 +1,8 @@
 Manual payment rollout
 
-Migration deferred at the user's request; do not apply it now.
+Migration authorized by the user, but not yet applied: database access is pending.
 
-Apply the appended manual track payments migration in singularity.sql before deploying. Check existing non-failed registrations per track first: resolve any totals above 20 and duplicate active payments before enabling checkout. Existing PayU payments retain their verifier; new checkouts use manual UPI.
+Apply scripts/migrate-manual-payments.sql before deploying. This transaction includes preflight guards and rolls back on errors. The SQL in singularity.sql remains the bootstrap schema for fresh databases. Check existing non-failed registrations per track first: resolve any totals above 20 and duplicate active payments before enabling checkout. Existing PayU payments retain their verifier; new checkouts use manual UPI.
 
 QR mapping (attachment order):
 Cyberwave AI Hardware Track: devyani-1000.png (Devyani Pramod Palaye), generated from the supplied devyani.jpeg with am=1000.00 and cu=INR. Admins must still verify the received amount.
